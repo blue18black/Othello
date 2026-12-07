@@ -1,0 +1,16 @@
+# --- 盤面エンジン・共通（フェーズ1〜）
+numpy>=2.0
+numba>=0.62
+pyyaml>=6.0
+tqdm>=4.66
+pytest>=8.0
+
+# --- 学習（フェーズ3〜）
+# GPU 版は CUDA 対応ホイールを先に入れること（README 参照）。
+#   例: pip install torch --index-url https://download.pytorch.org/whl/cu128
+# 何もしなければ CPU 版が入り、CPU で動作する。
+torch>=2.7
+tensorboard>=2.16
+
+# --- 仕上げ（フェーズ4〜5）
+onnx>=1.16

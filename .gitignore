@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# 学習成果物（大きいので管理しない）
+checkpoints/
+runs/
+data/
+*.pt
