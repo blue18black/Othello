@@ -44,10 +44,18 @@ print(b)                                   # * は合法手
 print([sq_to_str(m) for m in b.legal_moves()])
 ```
 
+## AI 同士の対戦
+
+```powershell
+python scripts/arena.py ab:6 ab:4 --games 200 --workers 8 --out results/arena.jsonl
+```
+
+プレイヤー指定: `random` / `ab:<深さ>`。序盤 4 手をランダムに作り、各序盤で先後を入れ替えて 2 局ずつ打つ。
+
 ## 進捗
 
 - [x] フェーズ1: 盤面エンジン（`python scripts/bench_engine.py` で速度計測）
-- [ ] フェーズ2: ランダム AI・αβ AI・arena
+- [x] フェーズ2: ランダム AI・αβ AI・arena
 - [ ] フェーズ3: AlphaZero 学習
 - [ ] フェーズ4: 評価・Edax 連携・終盤完全読み
 - [ ] フェーズ5: ブラウザ UI
