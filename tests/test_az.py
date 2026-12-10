@@ -158,6 +158,26 @@ def test_selfplay_samples():
         assert z[0] == np.sign(r.score_black)
 
 
+def test_selfplay_with_endgame_and_fresh_sims():
+    """完全読みに入った後も全手番が記録され、その区間の z は完全読みの結果と一致する。"""
+    from othello.endgame import solve
+
+    ev = UniformEvaluator()
+    agent = MCTSAgent("m", simulations=16, add_noise=True, record=True, endgame_empties=12, fresh_sims=True)
+    res = run_games(lambda i: (agent, agent, (), i), 4, {"m": ev}, seed=0)
+    late = 0
+    for r in res:
+        for p, o, pi, z in zip(*outcome_targets(r)):
+            p, o = int(p), int(o)
+            if 64 - bb.popcount(p | o) <= 12:
+                assert z == np.sign(solve(p, o)[1]) and pi.max() == 1
+                late += 1
+    assert late > 10
+    # fresh_sims: 探索した手番では必ず 16 回以上の新規シミュレーションが走る（終局ノードは推論しないので下限は緩め）
+    searched = sum(len(r.samples) for r in res) - late
+    assert ev.n_evals > 15 * searched
+
+
 def test_replay_buffer(tmp_path):
     buf = ReplayBuffer(100)
     Ps, Os = positions(70)

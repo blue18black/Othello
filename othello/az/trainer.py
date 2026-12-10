@@ -37,6 +37,15 @@ def lr_at(schedule, step: int) -> float:
     return lr
 
 
+def keep_awake(on: bool) -> None:
+    """学習中だけ Windows のスリープを抑止する（画面は消えてよい。電源設定は変更せず、終了すれば元に戻る）。"""
+    if os.name == "nt":
+        import ctypes
+
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
+
+
 class Trainer:
     def __init__(self, cfg, resume: bool = False):
         self.cfg = cfg
@@ -108,7 +117,8 @@ class Trainer:
         per = -(-sp.games_per_iteration // sp.workers)
         t = time.perf_counter()
         futs = [pool.submit(selfplay_task, (self.best_path, self.mcts_cfg, per, sp.concurrent_games,
-                                            sp.temperature_moves, [self.cfg.seed, it, w]))
+                                            sp.temperature_moves, [self.cfg.seed, it, w],
+                                            sp.endgame_empties, sp.fresh_simulations))
                 for w in range(sp.workers)]
         tot = {k: 0 for k in ("games", "plies", "black_wins", "white_wins", "draws", "evals", "positions")}
         for f in futs:  # 完了順でなく投入順に受け取り、再現性を保つ
@@ -168,12 +178,14 @@ class Trainer:
         # 異常終了したワーカーがあれば例外になる ProcessPoolExecutor を使う（mp.Pool だと無限に待ってしまう）
         pool = ProcessPoolExecutor(cfg.selfplay.workers, mp_context=mp.get_context("spawn"),
                                    initializer=init_worker, initargs=(cfg.device,))
+        keep_awake(True)
         try:
             while self.iteration < cfg.iterations:
                 self._run_iteration(pool, self.iteration + 1)
         except KeyboardInterrupt:
             print("\n中断しました。保存済みの最後のイテレーションから --resume で再開できます。", flush=True)
         finally:
+            keep_awake(False)
             for p in list((pool._processes or {}).values()):  # 計算中のワーカーを待たずに止める
                 p.terminate()
             pool.shutdown(wait=False, cancel_futures=True)

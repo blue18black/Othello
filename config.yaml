@@ -22,18 +22,21 @@ selfplay:
   concurrent_games: 128   # 1 ワーカーが同時に進める局数（= 推論バッチの最大サイズ）
   games_per_iteration: 768
   temperature_moves: 12   # 序盤この手数までは訪問回数に比例して確率的に着手
+  endgame_empties: 14     # 残りマス数がこれ以下なら完全読みで打つ（0 = 使わない）
+  fresh_simulations: true # 再利用した木とは別に、毎手 simulations 回を新たに探索する
 
 train:
   batch_size: 512
   optimizer: sgd          # sgd / adamw
   lr_schedule:            # [学習ステップ, 学習率] の区分定数
     - [0, 0.02]
-    - [40000, 0.005]
-    - [80000, 0.001]
+    - [35000, 0.006]      # 1 イテレーション約 350 ステップなので 100 回目ごろ
+    - [52000, 0.002]      # 150 回目ごろ
+    - [62000, 0.0006]     # 180 回目ごろ
   momentum: 0.9
   weight_decay: 1.0e-4
   sample_reuse: 4         # 新しい局面 1 つを平均何回学習に使うか（学習ステップ数を決める）
-  buffer_size: 400000     # リプレイバッファの局面数（古いものから捨てる）
+  buffer_size: 600000     # リプレイバッファの局面数（古いものから捨てる）
   min_buffer: 20000       # これだけ溜まるまで学習しない
   value_loss_weight: 1.0
   amp: true               # GPU では bf16 混合精度
@@ -46,11 +49,11 @@ gating:                   # 新モデル vs 現最強モデル。勝率が thres
   opening_plies: 4
 
 evaluation:               # 一定間隔で最強モデルを αβ などと対戦させて記録
-  interval: 5
+  interval: 10
   games: 64
   simulations: 200
   opening_plies: 4
-  opponents: ["ab:4", "ab:6"]
+  opponents: ["ab:8", "ab:10"]
 
 paths:
   checkpoint_dir: checkpoints

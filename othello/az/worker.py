@@ -57,11 +57,12 @@ def selfplay_task(args):
     """自己対局 n_games 局。戻り値: (P, O, pi, z, 統計 dict)。"""
     from .games import outcome_targets, run_games
 
-    model_path, mcts_cfg, n_games, concurrent, temperature_moves, seed = args
+    model_path, mcts_cfg, n_games, concurrent, temperature_moves, seed, endgame_empties, fresh_sims = args
     t = time.perf_counter()
     ev = get_evaluator(model_path, seed)
     n0 = ev.n_evals
-    agent = _agent("m", mcts_cfg, add_noise=True, temperature_moves=temperature_moves, record=True)
+    agent = _agent("m", mcts_cfg, add_noise=True, temperature_moves=temperature_moves, record=True,
+                   endgame_empties=endgame_empties, fresh_sims=fresh_sims)
     results = run_games(lambda i: (agent, agent, (), i), n_games, {"m": ev}, concurrent, seed)
     parts = [outcome_targets(r) for r in results]
     P, O, pi, z = (np.concatenate([p[k] for p in parts]) for k in range(4))

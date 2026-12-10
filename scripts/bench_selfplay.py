@@ -29,9 +29,9 @@ def main():
             with ProcessPoolExecutor(w, mp_context=mp.get_context("spawn"),
                                      initializer=init_worker, initargs=(cfg.device,)) as pool:
                 warm = dict(to_dict(cfg.mcts), simulations=20)
-                list(pool.map(selfplay_task, [(path, warm, c, c, 12, i) for i in range(w)]))  # 起動・JIT の時間を除く
+                list(pool.map(selfplay_task, [(path, warm, c, c, 12, i, 14, False) for i in range(w)]))  # 起動・JIT の時間を除く
                 t = time.perf_counter()
-                fs = [pool.submit(selfplay_task, (path, to_dict(cfg.mcts), c, c, 12, i)) for i in range(w)]
+                fs = [pool.submit(selfplay_task, (path, to_dict(cfg.mcts), c, c, 12, i, cfg.selfplay.endgame_empties, cfg.selfplay.fresh_simulations)) for i in range(w)]
                 st = [f.result()[4] for f in fs]
                 dt = time.perf_counter() - t
                 try:

@@ -32,6 +32,7 @@ class MCTSAgent:
     dirichlet_eps: float = 0.25
     temperature_moves: int = 0  # この手数（通算 ply）までは訪問回数に比例して確率的に選ぶ
     endgame_empties: int = 0  # 残りマス数がこれ以下なら MCTS の代わりに完全読み（0 = 使わない）
+    fresh_sims: bool = False  # True なら、再利用した木の訪問回数とは別に毎手 simulations 回を新たに探索する
     record: bool = False  # 学習データとして (局面, 方策) を記録するか
 
 
@@ -56,6 +57,7 @@ class _Game:
         self.trees: dict[int, MCTS] = {}  # id(agent) -> 木（自己対局なら両者で 1 本を共有）
         self.samples = []
         self.ply = len(opening)
+        self.goal = None  # 今の手番の探索を打ち切る根の訪問回数
 
     def tree_for(self, agent: MCTSAgent) -> MCTS:
         t = self.trees.get(id(agent))
@@ -69,6 +71,7 @@ class _Game:
         self.board = self.board.play(move)
         self.moves.append(move)
         self.ply += 1
+        self.goal = None
         for t in self.trees.values():
             t.advance(move)
 
@@ -109,10 +112,17 @@ def run_games(make_game, n_games: int, evaluators: dict, concurrent: int = 64, s
                     g.play(PASS if mask == 0 else mask.bit_length() - 1)
                     continue
                 if agent.endgame_empties and b.empties() <= agent.endgame_empties:
-                    g.play(solve(b.P, b.O)[0])
+                    m = solve(b.P, b.O)[0]
+                    if agent.record:  # 方策の教師は完全読みの最善手
+                        pi = np.zeros(65, dtype=np.float32)
+                        pi[m] = 1.0
+                        g.samples.append((b.P, b.O, pi, b.color))
+                    g.play(m)
                     continue
                 tree = g.tree_for(agent)
-                if tree.root.visits >= agent.simulations:
+                if g.goal is None:
+                    g.goal = agent.simulations + (tree.root.visits if agent.fresh_sims else 0)
+                if tree.root.visits >= g.goal:
                     if agent.record:
                         g.samples.append((b.P, b.O, tree.policy(), b.color))
                     temp = 1.0 if g.ply < agent.temperature_moves else 0.0
