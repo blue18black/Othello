@@ -3,7 +3,7 @@
 プレイヤー指定の例（arena.py などで使う）:
   random        ランダム
   ab:4          αβ探索 深さ4（alphabeta:4 も可）
-フェーズ3以降で az:<checkpoint>、edax:<level> などを register_player() で追加する。
+  az:<モデルのパス>@400   学習済みモデル + MCTS（400 シミュレーション、省略時 200）
 """
 from __future__ import annotations
 
@@ -74,6 +74,15 @@ def register_player(prefix: str, factory: Callable[[str], Player]) -> None:
 register_player("random", lambda arg: RandomPlayer(int(arg) if arg else None))
 register_player("ab", lambda arg: AlphaBetaPlayer(int(arg or 4)))
 register_player("alphabeta", lambda arg: AlphaBetaPlayer(int(arg or 4)))
+
+
+def _make_az(arg: str) -> Player:
+    from .az.player import from_spec  # PyTorch の読み込みを必要になるまで遅らせる
+
+    return from_spec(arg)
+
+
+register_player("az", _make_az)
 
 
 def make_player(spec: str) -> Player:

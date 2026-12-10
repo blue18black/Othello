@@ -16,18 +16,25 @@ pytest
 ## ディレクトリ構成
 
 ```
+config.yaml        学習設定
 othello/
-  bitboard.py    [P1] numba ビットボード中核（合法手・反転・対称変換・perft）
-  board.py       [P1] Python 用 Board クラス（棋譜表記・表示・文字列入出力）
-  evaluate.py    [P2] 評価関数（位置重み＋着手可能数＋確定石）
-  search.py      [P2] αβ探索
-  endgame.py     [P4] 終盤完全読み
-  players.py     [P2] 共通インターフェース Player.select_move(board) -> int
-  edax.py        [P4] Edax 連携
-  az/            [P3] AlphaZero（encode / network / mcts / selfplay / replay_buffer / trainer）
-scripts/         arena.py, train.py, bench_engine.py, export_onnx.py
-tests/           pytest
-web/             [P5] ブラウザ対戦 UI
+  bitboard.py      numba ビットボード中核（合法手・反転・対称変換・perft）
+  board.py         Python 用 Board クラス（棋譜表記・表示・文字列入出力）
+  evaluate.py      αβ 用の評価関数（位置重み＋着手可能数＋確定石）
+  search.py        αβ 探索
+  players.py       共通インターフェース Player.select_move(board) -> int
+  match.py         N 局対戦・勝率集計
+  az/              AlphaZero
+    encode.py        入力プレーン・対称変換
+    network.py       ResNet と、バッチ推論 Evaluator（CUDA Graph）
+    mcts.py          PUCT MCTS
+    games.py         複数局を同時に進めてバッチ推論する対局ランナー
+    worker.py        ワーカープロセスのタスク（自己対局・対戦）
+    replay_buffer.py リプレイバッファ
+    trainer.py       学習ループ
+    player.py        学習済みモデルの Player
+scripts/           train.py, arena.py, bench_engine.py, bench_selfplay.py
+tests/             pytest
 ```
 
 ## 盤面表現
@@ -50,12 +57,23 @@ print([sq_to_str(m) for m in b.legal_moves()])
 python scripts/arena.py ab:6 ab:4 --games 200 --workers 8 --out results/arena.jsonl
 ```
 
-プレイヤー指定: `random` / `ab:<深さ>`。序盤 4 手をランダムに作り、各序盤で先後を入れ替えて 2 局ずつ打つ。
+プレイヤー指定: `random` / `ab:<深さ>` / `az:<モデルのパス>@<シミュレーション数>`（例: `az:checkpoints/az6x64/best.pt@200`）。序盤 4 手をランダムに作り、各序盤で先後を入れ替えて 2 局ずつ打つ。
+
+## AlphaZero の学習
+
+```powershell
+python scripts/train.py              # 新規に開始（設定は config.yaml）
+python scripts/train.py --resume     # 続きから（Ctrl+C で中断してよい。終わったイテレーションまでは保存済み）
+tensorboard --logdir runs            # 損失・勝率のグラフ
+```
+
+設定は `--set mcts.simulations=100` のように上書きできる。最強モデルは `checkpoints/<run_name>/best.pt`。
+`python scripts/bench_selfplay.py 4x128 6x128 8x128` で、自分の PC に合うワーカー数を調べられる。
 
 ## 進捗
 
 - [x] フェーズ1: 盤面エンジン（`python scripts/bench_engine.py` で速度計測）
 - [x] フェーズ2: ランダム AI・αβ AI・arena
-- [ ] フェーズ3: AlphaZero 学習
+- [x] フェーズ3: AlphaZero 学習
 - [ ] フェーズ4: 評価・Edax 連携・終盤完全読み
 - [ ] フェーズ5: ブラウザ UI

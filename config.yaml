@@ -1,0 +1,58 @@
+# AlphaZero 学習設定（scripts/train.py --config config.yaml）
+# コマンドラインから --set mcts.simulations=100 のように上書きできる。
+
+run_name: az6x64          # checkpoints/<run_name>, runs/<run_name> に保存
+device: auto              # auto（CUDA があれば GPU）/ cuda / cpu
+seed: 0
+iterations: 200           # 学習ループの回数（--resume で続きから）
+
+model:
+  blocks: 6               # ResNet のブロック数
+  channels: 64            # チャネル数
+
+mcts:
+  simulations: 200        # 1 手あたりのシミュレーション回数（自己対局）
+  c_puct: 1.5
+  fpu_reduction: 0.25     # 未訪問の子の Q = 親の平均 - これ
+  dirichlet_alpha: 0.3    # 根に加えるノイズ（自己対局のみ）
+  dirichlet_eps: 0.25
+
+selfplay:
+  workers: 6              # 並列プロセス数（GPU 1 枚なら 4〜8、CPU なら コア数/2 程度）
+  concurrent_games: 128   # 1 ワーカーが同時に進める局数（= 推論バッチの最大サイズ）
+  games_per_iteration: 768
+  temperature_moves: 12   # 序盤この手数までは訪問回数に比例して確率的に着手
+
+train:
+  batch_size: 512
+  optimizer: sgd          # sgd / adamw
+  lr_schedule:            # [学習ステップ, 学習率] の区分定数
+    - [0, 0.02]
+    - [40000, 0.005]
+    - [80000, 0.001]
+  momentum: 0.9
+  weight_decay: 1.0e-4
+  sample_reuse: 4         # 新しい局面 1 つを平均何回学習に使うか（学習ステップ数を決める）
+  buffer_size: 400000     # リプレイバッファの局面数（古いものから捨てる）
+  min_buffer: 20000       # これだけ溜まるまで学習しない
+  value_loss_weight: 1.0
+  amp: true               # GPU では bf16 混合精度
+
+gating:                   # 新モデル vs 現最強モデル。勝率が threshold 以上なら採用
+  enabled: true
+  games: 64
+  simulations: 100
+  threshold: 0.55
+  opening_plies: 4
+
+evaluation:               # 一定間隔で最強モデルを αβ などと対戦させて記録
+  interval: 5
+  games: 64
+  simulations: 200
+  opening_plies: 4
+  opponents: ["ab:4", "ab:6"]
+
+paths:
+  checkpoint_dir: checkpoints
+  log_dir: runs
+  results: results/train_eval.jsonl
