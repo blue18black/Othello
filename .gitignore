@@ -12,3 +12,6 @@ data/
 
 # 対戦結果ログ
 results/
+
+# 外部エンジン（Edax など）
+tools/

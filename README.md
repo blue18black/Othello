@@ -22,6 +22,8 @@ othello/
   board.py         Python 用 Board クラス（棋譜表記・表示・文字列入出力）
   evaluate.py      αβ 用の評価関数（位置重み＋着手可能数＋確定石）
   search.py        αβ 探索
+  endgame.py       終盤の完全読み
+  edax.py          外部エンジン Edax との連携（GTP）
   players.py       共通インターフェース Player.select_move(board) -> int
   match.py         N 局対戦・勝率集計
   az/              AlphaZero
@@ -33,7 +35,7 @@ othello/
     replay_buffer.py リプレイバッファ
     trainer.py       学習ループ
     player.py        学習済みモデルの Player
-scripts/           train.py, arena.py, bench_engine.py, bench_selfplay.py
+scripts/           train.py, evaluate.py, arena.py, bench_*.py（速度計測）
 tests/             pytest
 ```
 
@@ -57,7 +59,16 @@ print([sq_to_str(m) for m in b.legal_moves()])
 python scripts/arena.py ab:6 ab:4 --games 200 --workers 8 --out results/arena.jsonl
 ```
 
-プレイヤー指定: `random` / `ab:<深さ>` / `az:<モデルのパス>@<シミュレーション数>`（例: `az:checkpoints/az6x64/best.pt@200`）。序盤 4 手をランダムに作り、各序盤で先後を入れ替えて 2 局ずつ打つ。
+序盤 4 手をランダムに作り、各序盤で先後を入れ替えて 2 局ずつ打つ。プレイヤー指定は次のとおり。
+
+| 指定 | 内容 |
+|---|---|
+| `random` | ランダム |
+| `ab:6` | αβ探索 深さ 6 |
+| `ab:6,e14` | 同上 + 残り 14 マスから完全読み |
+| `az:checkpoints/az6x64/best.pt@200` | 学習済みモデル（1 手 200 シミュレーション） |
+| `az:checkpoints/az6x64/best.pt@200,e14` | 同上 + 残り 14 マスから完全読み |
+| `edax:5` | Edax レベル 5（要準備、下記） |
 
 ## AlphaZero の学習
 
@@ -70,10 +81,23 @@ tensorboard --logdir runs            # 損失・勝率のグラフ
 設定は `--set mcts.simulations=100` のように上書きできる。最強モデルは `checkpoints/<run_name>/best.pt`。
 `python scripts/bench_selfplay.py 4x128 6x128 8x128` で、自分の PC に合うワーカー数を調べられる。
 
+## 強さの評価
+
+```powershell
+python scripts/evaluate.py checkpoints/az6x64/best.pt --opponents ab:6 ab:8 --games 200 --sims 200 --endgame 14
+```
+
+結果は `results/evaluate.jsonl` に追記される（バッチ推論なので `arena.py` よりかなり速い）。
+
+### Edax と対戦する
+
+1. [Edax](https://github.com/abulmo/edax-reversi/releases) の実行ファイルと `data/eval.dat` を `tools/edax/` に置く（または環境変数 `EDAX_PATH` で実行ファイルを指定する）
+2. `python scripts/evaluate.py checkpoints/az6x64/best.pt --opponents edax:1 edax:5 --games 40 --endgame 14`
+
 ## 進捗
 
 - [x] フェーズ1: 盤面エンジン（`python scripts/bench_engine.py` で速度計測）
 - [x] フェーズ2: ランダム AI・αβ AI・arena
 - [x] フェーズ3: AlphaZero 学習
-- [ ] フェーズ4: 評価・Edax 連携・終盤完全読み
+- [x] フェーズ4: 評価・Edax 連携・終盤完全読み
 - [ ] フェーズ5: ブラウザ UI

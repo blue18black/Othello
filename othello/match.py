@@ -35,6 +35,8 @@ def play_game(black: Player, white: Player, opening=(), seed: int | None = None)
     t = [0.0, 0.0]
     while not b.is_game_over():
         player = black if b.color == BLACK else white
+        if player.needs_history:
+            player.set_history(moves)
         t0 = time.perf_counter()
         m = player.select_move(b)
         t[b.color] += time.perf_counter() - t0

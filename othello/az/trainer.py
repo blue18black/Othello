@@ -21,11 +21,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from ..match import MatchResult, random_openings
+from ..match import MatchResult
 from .config import dumps, to_dict
 from .network import AZNet, resolve_device, save_model
 from .replay_buffer import ReplayBuffer
-from .worker import init_worker, match_task, selfplay_task
+from .worker import init_worker, run_model_match, selfplay_task
 
 
 def lr_at(schedule, step: int) -> float:
@@ -151,22 +151,9 @@ class Trainer:
         return {"policy": lp, "value": lv, "lr": lr, "steps": n_steps, "seconds": time.perf_counter() - t}
 
     def _match(self, pool, path_a: str, opponent: str, games: int, sims: int, opening_plies: int, seed) -> MatchResult:
-        """モデル path_a と opponent の対戦をワーカーに分配する。"""
-        openings = random_openings((games + 1) // 2, opening_plies, seed)
-        # 細かく分けると推論バッチが小さくなり GPU を奪い合うだけなので、1 タスク 16 ペア（32 局）以上にまとめる
-        w = min(self.cfg.selfplay.workers, max(1, len(openings) // 16))
-        futs = [pool.submit(match_task, (path_a, opponent, openings[i::w], sims, sims, self.mcts_cfg,
-                                         self.cfg.selfplay.concurrent_games, seed + i))
-                for i in range(w) if openings[i::w]]
-        res = MatchResult("az:" + path_a, opponent)
-        for f in futs:
-            for s in f.result():
-                res.scores.append(s)
-                res.disc_diff_sum += s
-                res.wins += s > 0
-                res.losses += s < 0
-                res.draws += s == 0
-        return res
+        sp = self.cfg.selfplay
+        return run_model_match(pool, sp.workers, path_a, opponent, games, sims, opening_plies, self.mcts_cfg,
+                               sp.concurrent_games, seed)
 
     def _set_best(self, path: str) -> None:
         self.best_path = path

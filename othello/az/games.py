@@ -16,6 +16,7 @@ import numpy as np
 from .. import bitboard as bb
 from ..bitboard import PASS
 from ..board import BLACK, Board
+from ..endgame import solve
 from ..players import Player
 from .mcts import MCTS
 
@@ -30,6 +31,7 @@ class MCTSAgent:
     dirichlet_alpha: float = 0.3
     dirichlet_eps: float = 0.25
     temperature_moves: int = 0  # この手数（通算 ply）までは訪問回数に比例して確率的に選ぶ
+    endgame_empties: int = 0  # 残りマス数がこれ以下なら MCTS の代わりに完全読み（0 = 使わない）
     record: bool = False  # 学習データとして (局面, 方策) を記録するか
 
 
@@ -46,6 +48,7 @@ class _Game:
     def __init__(self, black, white, opening, tag, rng):
         self.agents = (black, white)
         self.board = Board()
+        self.moves = list(opening)  # 初手からの手順（パス込み）
         for m in opening:
             self.board = self.board.play(m)
         self.tag = tag
@@ -64,6 +67,7 @@ class _Game:
 
     def play(self, move: int) -> None:
         self.board = self.board.play(move)
+        self.moves.append(move)
         self.ply += 1
         for t in self.trees.values():
             t.advance(move)
@@ -97,10 +101,15 @@ def run_games(make_game, n_games: int, evaluators: dict, concurrent: int = 64, s
                     break
                 agent = g.agents[b.color]
                 if not isinstance(agent, MCTSAgent):
+                    if agent.needs_history:
+                        agent.set_history(g.moves)
                     g.play(agent.select_move(b))
                     continue
                 if mask & (mask - 1) == 0:  # 一手しかない（パス含む）なら探索しない
                     g.play(PASS if mask == 0 else mask.bit_length() - 1)
+                    continue
+                if agent.endgame_empties and b.empties() <= agent.endgame_empties:
+                    g.play(solve(b.P, b.O)[0])
                     continue
                 tree = g.tree_for(agent)
                 if tree.root.visits >= agent.simulations:

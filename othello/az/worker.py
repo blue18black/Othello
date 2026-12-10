@@ -82,17 +82,18 @@ def selfplay_task(args):
 def match_task(args):
     """モデル A と相手（'az:<path>' または 'ab:4' などのプレイヤー指定）の対戦。
 
+    sims / endgame_empties は MCTS 側（az 同士なら両方）に適用する。
     openings の各序盤で先後を入れ替えて 2 局ずつ打ち、A 視点の石差のリストを返す。
     """
     from ..players import make_player
     from .games import run_games
 
-    path_a, opponent, openings, sims_a, sims_b, mcts_cfg, concurrent, seed = args
+    path_a, opponent, openings, sims, mcts_cfg, concurrent, seed, endgame_empties = args
     evaluators = {"a": get_evaluator(path_a, seed)}
-    agent_a = _agent("a", mcts_cfg | {"simulations": sims_a})
+    agent_a = _agent("a", mcts_cfg | {"simulations": sims}, endgame_empties=endgame_empties)
     if opponent.startswith("az:"):
         evaluators["b"] = get_evaluator(opponent[3:], seed)
-        agent_b = _agent("b", mcts_cfg | {"simulations": sims_b})
+        agent_b = _agent("b", mcts_cfg | {"simulations": sims}, endgame_empties=endgame_empties)
     else:
         if opponent not in _classic_players:
             _classic_players[opponent] = make_player(opponent)
@@ -105,3 +106,24 @@ def match_task(args):
 
     results = run_games(make, 2 * len(openings), evaluators, concurrent, seed)
     return [r.score_black if r.tag else -r.score_black for r in results]
+
+
+def run_model_match(pool, workers: int, path_a: str, opponent: str, games: int, sims: int, opening_plies: int,
+                    mcts_cfg: dict, concurrent: int, seed: int, endgame_empties: int = 0):
+    """モデル path_a と opponent の対戦を pool のワーカーに分配し、A 視点の MatchResult を返す。"""
+    from ..match import MatchResult, random_openings
+
+    openings = random_openings((games + 1) // 2, opening_plies, seed)
+    # 細かく分けると推論バッチが小さくなり GPU を奪い合うだけなので、1 タスク 16 ペア（32 局）以上にまとめる
+    w = min(workers, max(1, len(openings) // 16))
+    futs = [pool.submit(match_task, (path_a, opponent, openings[i::w], sims, mcts_cfg, concurrent, seed + i,
+                                     endgame_empties)) for i in range(w)]
+    res = MatchResult("az:" + path_a, opponent)
+    for f in futs:
+        for s in f.result():
+            res.scores.append(s)
+            res.disc_diff_sum += s
+            res.wins += s > 0
+            res.losses += s < 0
+            res.draws += s == 0
+    return res
