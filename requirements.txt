@@ -13,4 +13,4 @@ torch>=2.7
 tensorboard>=2.16
 
 # --- 仕上げ（フェーズ4〜5）
-onnx>=1.16
+flask>=3.0            # ブラウザ対戦画面（scripts/play.py）

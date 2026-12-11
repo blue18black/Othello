@@ -13,6 +13,22 @@ pip install -r requirements.txt
 pytest
 ```
 
+## ブラウザで対戦する
+
+```powershell
+.venv\Scripts\python scripts\play.py
+```
+
+ブラウザが自動で開く（この PC からだけ開ける）。終了は Ctrl+C。先に学習済みモデル `checkpoints/az6x64/best.pt` が必要。
+
+| 強さ | 内容 |
+|---|---|
+| 入門 | αβ 深さ 1、3 割はランダム |
+| 初級 | αβ 深さ 3 |
+| 中級 | 学習済みモデル 20 シミュレーション |
+| 上級 | 同 100 シミュレーション + 残り 10 マスから完全読み |
+| 最強 | 同 4000 シミュレーション + 残り 18 マスから完全読み（RTX 5050 で 1 手 2 秒前後） |
+
 ## ディレクトリ構成
 
 ```
@@ -26,6 +42,7 @@ othello/
   edax.py          外部エンジン Edax との連携（GTP）
   players.py       共通インターフェース Player.select_move(board) -> int
   match.py         N 局対戦・勝率集計
+  web.py           ブラウザ対戦画面のサーバー（Flask）
   az/              AlphaZero
     encode.py        入力プレーン・対称変換
     network.py       ResNet と、バッチ推論 Evaluator（CUDA Graph）
@@ -34,8 +51,10 @@ othello/
     worker.py        ワーカープロセスのタスク（自己対局・対戦）
     replay_buffer.py リプレイバッファ
     trainer.py       学習ループ
+    tournament.py    モデルの総当たり戦・重みの平均化
     player.py        学習済みモデルの Player
-scripts/           train.py, evaluate.py, arena.py, bench_*.py（速度計測）
+web/index.html     ブラウザ対戦画面
+scripts/           play.py, train.py, evaluate.py, select_best.py, arena.py, bench_*.py（速度計測）
 tests/             pytest
 ```
 
@@ -89,6 +108,14 @@ python scripts/evaluate.py checkpoints/az6x64/best.pt --opponents ab:6 ab:8 --ga
 
 結果は `results/evaluate.jsonl` に追記される（バッチ推論なので `arena.py` よりかなり速い）。
 
+### 学習後に最強のモデルを選ぶ
+
+```powershell
+python scripts/select_best.py checkpoints/az6x64 --iters 170 180 190 200 --entries checkpoints/az6x64/best.pt
+```
+
+ゲーティング（64 局）は誤差が大きいので、学習後に候補を総当たりで対戦させて選び直す。
+
 ### Edax と対戦する
 
 1. [Edax](https://github.com/abulmo/edax-reversi/releases) の実行ファイルと `data/eval.dat` を `tools/edax/` に置く（または環境変数 `EDAX_PATH` で実行ファイルを指定する）
@@ -100,4 +127,4 @@ python scripts/evaluate.py checkpoints/az6x64/best.pt --opponents ab:6 ab:8 --ga
 - [x] フェーズ2: ランダム AI・αβ AI・arena
 - [x] フェーズ3: AlphaZero 学習
 - [x] フェーズ4: 評価・Edax 連携・終盤完全読み
-- [ ] フェーズ5: ブラウザ UI
+- [x] フェーズ5: ブラウザ対戦画面
