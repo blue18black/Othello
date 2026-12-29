@@ -18,7 +18,7 @@ function stage(frame, { near, front, limit, points, center, lost, tap, move, ste
   const sun = new THREE.DirectionalLight(0xfff3e2, 2); sun.castShadow = true; sun.shadow.mapSize.setScalar(LITE ? 1024 : 2048); sun.shadow.radius = 4; sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 34 });
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8a9088, .5));
-  const cur = { ...near }, goal = { ...near }; let flat = false, dirty = 2, last = performance.now();
+  const cur = { ...front }, goal = { ...front }; let flat = true, dirty = 2, last = performance.now();
   const wake = () => { dirty = Math.max(dirty, 2); };
   function aim() { // 盤の角が全部入る、一番近い所にカメラを置く
     const dir = V3(Math.sin(cur.yaw) * Math.cos(cur.el), Math.sin(cur.el), Math.cos(cur.yaw) * Math.cos(cur.el)), t = Math.tan(14 * PI / 180);
