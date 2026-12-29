@@ -1,0 +1,38 @@
+{
+  "id": "/Reversi-Web/",
+  "name": "リバーシ — AI と対戦",
+  "short_name": "リバーシ",
+  "description": "自己対局で学習した AI と、3Dの盤で対戦できるリバーシ。強さは5段階。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#1d7a56",
+  "theme_color": "#1d7a56",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "images/app/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/round.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

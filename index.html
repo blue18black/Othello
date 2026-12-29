@@ -7,8 +7,12 @@
 <meta name="description" content="自己対局で学習した AI とリバーシで対戦できます。強さは5段階。">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6ebe8">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1412">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231d7a56'/><circle cx='11' cy='16' r='7' fill='%2314181a'/><circle cx='21' cy='16' r='7' fill='%23f4f3ee'/></svg>">
 <link rel="preload" href="model.bin" as="fetch" crossorigin>
+<meta property="og:type" content="website"><meta property="og:site_name" content="リバーシ — AI と対戦"><meta property="og:locale" content="ja_JP"><meta property="og:url" content="https://blue18black.github.io/Reversi-Web/">
+<meta property="og:title" content="リバーシ — AI と対戦"><meta property="og:description" content="自己対局で学習した AI と、3Dの盤で対戦できるリバーシ。強さは5段階。">
+<meta property="og:image" content="https://blue18black.github.io/Reversi-Web/images/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/app/192.png"><link rel="apple-touch-icon" href="images/app/apple.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="リバーシ">
 <style>
   :root {
     --bg: #e6ebe8; --panel: #f6f8f7; --ink: #15211c; --muted: #56655e; --rule: #c9d3ce;
@@ -169,5 +173,14 @@
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="app.js"></script>
+<script>
+/* 全画面とダウンロード（画面には何も出さない）。スマホで、最初に画面を押したときと、始めるボタンを押したときに全画面にする。
+   LINE などのアプリの中で開いた画面では、表示が乱れることがあるので使わない。iPhone の Safari は対応していないことがある */
+if (!/\bLine\/|FBAN|FBAV|Instagram|Twitter|; wv\)/i.test(navigator.userAgent) && document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) {
+  let first = true;
+  addEventListener('click', e => { if (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches || !first && !e.target.closest?.('#start')) return; first = false; document.documentElement.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); }, true);
+}
+if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('ダウンロードの準備ができませんでした', e));
+</script>
 </body>
 </html>
