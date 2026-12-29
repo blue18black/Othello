@@ -4,8 +4,6 @@
 
 https://blue18black.github.io/Reversi-Web/
 
-https://github.com/blue18black/Reversi-Web
-
 ブラウザで遊べるリバーシの対戦アプリです。
 AI は AlphaZero 方式で学習したニューラルネットワークで、遊ぶ人のブラウザの中だけで動きます。サーバー側の計算は不要です。
 
