@@ -95,6 +95,7 @@ function render() {
   $("kifu").textContent = moves.length ? moves.map((m, i) => `${i + 1}.${sqName(m)}`).join(" ") : "まだ手がありません";
   $("kifu").scrollTop = $("kifu").scrollHeight;
   $("copy").disabled = !moves.length;
+  view?.sync({ state, human, last, canPlay });
   renderEval();
 }
 function progress(p) {
@@ -210,6 +211,7 @@ function newGame() {
 // ---------------------------------------------------------------- ヒント
 function clearHints() {
   document.querySelectorAll(".hint").forEach(h => h.remove());
+  view?.hints([]);
   cells.forEach(c => c.classList.remove("hinted"));
 }
 async function showHints() {
@@ -219,6 +221,7 @@ async function showHints() {
     const hints = await ai.call("hint", { P: state.P, O: state.O });
     if (g !== gen || state !== game.state) return;
     clearHints();
+    view?.hints(hints.map(h => ({ move: h.move, best: h.best, text: h.score != null ? (h.score > 0 ? "+" : "") + h.score : h.win != null ? String(Math.round(h.win * 100)) : "—" })));
     for (const h of hints) {
       const e = document.createElement("span");
       e.className = "hint" + (h.best ? " best" : "");
@@ -235,7 +238,7 @@ async function showHints() {
 }
 
 // ---------------------------------------------------------------- 起動
-$("start").onclick = newGame;
+$("start").onclick = () => { newGame(); $("frame").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
 $("undo").onclick = () => { const i = undoIndex(); if (i >= 0) goTo(game.state.moves.slice(0, i)); };
 $("hint").onclick = showHints;
 $("show-eval").onchange = renderEval;
@@ -245,6 +248,15 @@ $("copy").onclick = async () => {
   catch { $("copy").textContent = "コピーできませんでした"; }
   setTimeout(() => $("copy").textContent = "コピー", 1500);
 };
+
+// 3D の盤。読み込めない・使えない時は、今までの盤のまま遊べる
+let view = null;
+import("./view3d.js").then(m => {
+  view = m.create($("frame"), { pick: humanMove, lost: () => { view = null; document.body.classList.remove("g3d"); } });
+  document.body.classList.add("g3d");
+  $("angle").onclick = () => { $("angle").textContent = view?.toggle() ? "ななめから" : "真上から"; };
+  if (game?.state) render();
+}).catch(e => console.warn("3D の盤は使えません", e));
 
 buildBoard();
 let saved = {};

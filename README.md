@@ -26,6 +26,7 @@ npm start
 | --- | --- |
 | `index.html` | 画面の見た目 |
 | `app.js` | 画面と対局の進行 |
+| `view3d.js` | 3D の盤（[Three.js](https://threejs.org/) を CDN から読み込む。使えない時は平らな盤で遊べる） |
 | `brain.js` | 探索をする Worker |
 | `eval-worker.js` | ニューラルネットワークを計算する Worker（複数） |
 | `engine.wasm` | `assembly/` をビルドしたもの |

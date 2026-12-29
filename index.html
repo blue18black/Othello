@@ -64,6 +64,16 @@
   .hinted::before { display: none; }
   .hint.best { margin: 12%; border-radius: 50%; background: var(--focus); color: #241a02; }
 
+  /* ---- 3D の盤（view3d.js が動いた時だけ）。下の盤は見えなくするだけで、キーボードと読み上げにはそのまま使う */
+  .frame { position: relative; }
+  #view3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: none; }
+  .g3d #view3d { display: block; }
+  .g3d .frame { background: none; box-shadow: none; }
+  .g3d .frame > :not(#view3d) { opacity: 0; pointer-events: none; }
+  .g3d .frame:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .row button { white-space: nowrap; padding-inline: 6px; }
+  #angle { display: none; } .g3d #angle { display: block; }
+
   /* ---- 情報欄 */
   aside { display: grid; gap: 14px; }
   section { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
@@ -125,6 +135,7 @@
       <div class="row">
         <button type="button" id="undo" disabled>待った</button>
         <button type="button" id="hint" disabled>ヒント</button>
+        <button type="button" id="angle">真上から</button>
       </div>
     </section>
 
@@ -156,6 +167,7 @@
   </aside>
 </main>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
