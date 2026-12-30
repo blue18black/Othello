@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>速度測定</title>
+<body style="font:16px/1.7 system-ui;max-width:640px;margin:24px auto;padding:0 16px"><h1>速度測定</h1><pre id="out" style="white-space:pre-wrap"></pre>
+<script type="module">
+const log = s => document.getElementById("out").textContent += s + "\n";
+const open_ = () => {
+  const w = new Worker("brain.js", { type: "module" }); let n = 0; const wait = new Map();
+  w.onmessage = ({ data }) => { if ("progress" in data) return; const [ok, ng] = wait.get(data.id); wait.delete(data.id); data.error ? ng(new Error(data.error)) : ok(data.ok); };
+  return { call: (type, d = {}) => new Promise((ok, ng) => { wait.set(++n, [ok, ng]); w.postMessage({ id: n, type, ...d }); }), close: () => w.terminate() };
+};
+// 中盤と、残り18マスの局面
+const POS = await (await fetch("bench-positions.json")).json();
+const B = ([P, O]) => ({ P: BigInt(P), O: BigInt(O) });
+const cores = navigator.hardwareConcurrency;
+log(`CPU ${cores} スレッド`);
+window.results = { cores, search: {} };
+for (const n of [1, 2, 4, 6, 8, 12].filter(n => n <= cores)) {
+  const b = open_(); let t = performance.now();
+  await b.call("init", { workers: n }); const init = performance.now() - t;
+  await b.call("search", { ...B(POS.mid[0]), sims: 300 });
+  const ts = [];
+  for (const p of POS.mid) { t = performance.now(); await b.call("search", { ...B(p), sims: 8000 }); ts.push((performance.now() - t) / 1000); }
+  const avg = ts.reduce((a, c) => a + c) / ts.length;
+  log(`8000回探索  Worker ${n}個: 平均 ${avg.toFixed(2)}秒 / 最大 ${Math.max(...ts).toFixed(2)}秒  （準備 ${init.toFixed(0)}ms）`);
+  results.search[n] = avg;
+  b.close();
+}
+const b = open_(); await b.call("init", { workers: 1 });
+const es = [];
+for (const p of POS.end) { const t = performance.now(); await b.call("solve", B(p)); es.push((performance.now() - t) / 1000); }
+es.sort((a, c) => a - c);
+log(`残り18マスの完全読み  平均 ${(es.reduce((a, c) => a + c) / es.length).toFixed(2)}秒 / 最大 ${es.at(-1).toFixed(2)}秒（${es.length}局面）`);
+b.close(); log("終わり"); window.done = true;
+</script></body></html>

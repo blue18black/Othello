@@ -1,0 +1,14 @@
+{
+  "name": "othello-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "build": "asc assembly/index.ts -o engine.wasm -O3 --converge --noAssert --runtime stub --enable simd --initialMemory 64"
+  },
+  "devDependencies": {
+    "assemblyscript": "^0.28.21"
+  }
+}

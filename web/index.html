@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リバーシ — AI と対戦</title>
+<meta name="description" content="自己対局で学習した AI とリバーシで対戦できます。強さは5段階。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6ebe8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1412">
+<link rel="preload" href="model.bin" as="fetch" crossorigin>
+<meta property="og:type" content="website"><meta property="og:site_name" content="リバーシ — AI と対戦"><meta property="og:locale" content="ja_JP"><meta property="og:url" content="https://blue18black.github.io/Reversi-Web/">
+<meta property="og:title" content="リバーシ — AI と対戦"><meta property="og:description" content="自己対局で学習した AI と、3Dの盤で対戦できるリバーシ。強さは5段階。">
+<meta property="og:image" content="https://blue18black.github.io/Reversi-Web/images/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/app/192.png"><link rel="apple-touch-icon" href="images/app/apple.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="リバーシ">
+<style>
+  :root {
+    --bg: #e6ebe8; --panel: #f6f8f7; --ink: #15211c; --muted: #56655e; --rule: #c9d3ce;
+    --felt: #1d7a56; --felt-line: #0f4e37; --frame: #1b2420; --coord: #a9bab2;
+    --black: #14181a; --black-hi: #4a5256; --white: #f4f3ee; --white-lo: #c9c8c0;
+    --shade: #dde3e0; --mark: #e2532f; --focus: #f0b429; --btn: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1412; --panel: #18211d; --ink: #e8efeb; --muted: #93a39b; --rule: #2d3a34;
+      --felt: #1a6b4c; --felt-line: #0b3f2c; --frame: #060908; --coord: #7f918a; --shade: #0d1310; --btn: #222e29;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  main {
+    --board: min(94vw, calc(100vh - 48px), 760px);
+    max-width: 1180px; margin: 0 auto; padding: 24px;
+    display: grid; grid-template-columns: var(--board) minmax(280px, 340px); gap: 28px; justify-content: center; align-items: start;
+  }
+  h1, h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---- 盤 */
+  .frame {
+    width: var(--board); aspect-ratio: 1; padding: 4.2%; position: relative;
+    background: var(--frame); border-radius: 10px; box-shadow: 0 14px 34px rgb(0 0 0 / .22);
+  }
+  .coord { position: absolute; color: var(--coord); font-size: max(10px, calc(var(--board) * .021)); line-height: 1; transform: translate(-50%, -50%); }
+  #board { width: 100%; height: 100%; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); gap: 2px; background: var(--felt-line); border: 2px solid var(--felt-line); position: relative; }
+  .cell { position: relative; padding: 0; border: 0; background: var(--felt); cursor: default; container-type: size; }
+  .cell:focus-visible { outline-offset: -4px; z-index: 2; }
+  .star { position: absolute; width: 1.5%; height: 1.5%; border-radius: 50%; background: var(--felt-line); transform: translate(-50%, -50%); pointer-events: none; z-index: 1; }
+
+  .disc { position: absolute; inset: 9%; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.45, .05, .35, 1); pointer-events: none; }
+  .disc.white { transform: rotateY(180deg); }
+  .disc i { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; }
+  .disc .b { background: radial-gradient(circle at 36% 30%, var(--black-hi), var(--black) 58%); box-shadow: 0 2px 4px rgb(0 0 0 / .4); }
+  .disc .w { background: radial-gradient(circle at 36% 30%, #fff, var(--white) 50%, var(--white-lo)); box-shadow: 0 2px 4px rgb(0 0 0 / .4); transform: rotateY(180deg); }
+  .disc.drop { animation: drop .2s ease-out; }
+  @keyframes drop { from { scale: 1.25; opacity: 0; } }
+  .last::after { content: ""; position: absolute; left: 50%; top: 50%; width: 15%; height: 15%; border-radius: 50%; background: var(--mark); transform: translate(-50%, -50%); z-index: 1; }
+
+  .legal { cursor: pointer; }
+  .legal::before { content: ""; position: absolute; inset: 38%; border-radius: 50%; background: rgb(0 0 0 / .24); transition: inset .12s; }
+  .legal:hover::before, .legal:focus-visible::before { inset: 9%; background: rgb(0 0 0 / .18); }
+  .hint { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30cqh; font-weight: 600; color: #fff; pointer-events: none; }
+  .hinted::before { display: none; }
+  .hint.best { margin: 12%; border-radius: 50%; background: var(--focus); color: #241a02; }
+
+  /* ---- 3D の盤（view3d.js が動いた時だけ）。下の盤は見えなくするだけで、キーボードと読み上げにはそのまま使う */
+  .frame { position: relative; }
+  #view3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: none; }
+  .g3d #view3d { display: block; }
+  .g3d .frame { background: none; box-shadow: none; }
+  .g3d .frame > :not(#view3d) { opacity: 0; pointer-events: none; }
+  .g3d .frame:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .row button { white-space: nowrap; padding-inline: 6px; }
+  #angle { display: none; } .g3d #angle { display: block; }
+
+  /* ---- 情報欄 */
+  aside { display: grid; gap: 14px; }
+  section { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+  .player { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; border: 2px solid transparent; }
+  .player.turn { border-color: var(--felt); }
+  .player b { font-size: 30px; line-height: 1.1; font-weight: 600; }
+  .chip { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .35); }
+  .chip.black { background: var(--black); box-shadow: 0 0 0 1px rgb(255 255 255 / .18); }
+  .chip.white { background: var(--white); }
+  #status { margin: 10px 0 0; font-weight: 600; min-height: 1.6em; }
+  #status.error { color: var(--mark); }
+  #note { margin: 0 0 4px; color: var(--muted); font-size: 14px; min-height: 1.6em; }
+  .bar { height: 4px; margin: 0 0 10px; border-radius: 2px; overflow: hidden; }
+  .bar.on { background: var(--rule); }
+  #progress { display: block; height: 100%; background: var(--felt); transform: scaleX(0); transform-origin: left; }
+  .row { display: flex; gap: 8px; }
+  .row button, #start { flex: 1; min-height: 44px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--btn); cursor: pointer; }
+  .row button:hover:enabled { border-color: var(--felt); }
+  button:disabled { opacity: .45; cursor: default; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .head label { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  #eval-text { margin: 4px 0 6px; font-size: 15px; min-height: 1.6em; }
+  #graph { display: block; width: 100%; height: auto; }
+  #graph .half-b { fill: var(--shade); } #graph .mid { stroke: var(--muted); stroke-dasharray: 3 3; opacity: .6; }
+  #graph .line { fill: none; stroke: var(--felt); stroke-width: 2.5; stroke-linejoin: round; } #graph .dot { fill: var(--mark); }
+  #graph text { fill: var(--muted); font-size: 11px; }
+  fieldset { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; }
+  legend { font-size: 14px; color: var(--muted); padding: 0; margin-bottom: 4px; }
+  .seg { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--btn); }
+  .seg label { flex: 1; position: relative; text-align: center; padding: 8px 2px; cursor: pointer; font-size: 15px; white-space: nowrap; }
+  .seg label + label { border-left: 1px solid var(--rule); }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(:checked) { background: var(--felt); color: #fff; }
+  .seg label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+  #level-note { margin: 4px 0 10px; font-size: 14px; color: var(--muted); min-height: 1.6em; }
+  #start { width: 100%; background: var(--felt); border-color: var(--felt); color: #fff; font-weight: 600; }
+  #start:hover { filter: brightness(1.1); }
+  #kifu { margin: 6px 0 0; font-size: 14px; color: var(--muted); max-height: 5.2em; overflow-y: auto; overflow-wrap: anywhere; min-height: 1.6em; }
+  .link { border: 0; background: none; padding: 4px; color: inherit; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; cursor: pointer; }
+
+  @media (max-width: 860px) {
+    main { --board: min(calc(100vw - 24px), 640px); grid-template-columns: var(--board); padding: 12px; gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .disc, .legal::before { transition: none; } .disc.drop { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="frame" id="frame">
+    <div id="board" role="group" aria-label="リバーシ盤"></div>
+  </div>
+  <aside>
+    <section aria-label="対局の状況">
+      <div class="player" id="p-black"><span class="chip black"></span><span>黒（<span id="who-black"></span>）</span><b id="n-black">2</b></div>
+      <div class="player" id="p-white"><span class="chip white"></span><span>白（<span id="who-white"></span>）</span><b id="n-white">2</b></div>
+      <p id="status" role="status">準備しています…</p>
+      <p id="note"></p>
+      <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+      <div class="row">
+        <button type="button" id="undo" disabled>待った</button>
+        <button type="button" id="hint" disabled>ヒント</button>
+        <button type="button" id="angle">ななめから</button>
+      </div>
+    </section>
+
+    <section aria-label="形勢">
+      <div class="head"><h2>形勢</h2><label><input type="checkbox" id="show-eval" checked>表示する</label></div>
+      <div id="eval-body">
+        <p id="eval-text">—</p>
+        <svg id="graph" viewBox="0 0 300 84" role="img" aria-label="黒の勝率の推移"></svg>
+      </div>
+    </section>
+
+    <section aria-label="新しい対局">
+      <h2>新しい対局</h2>
+      <fieldset><legend>あなたの石</legend>
+        <div class="seg">
+          <label><input type="radio" name="color" value="black" checked>黒（先手）</label>
+          <label><input type="radio" name="color" value="white">白（後手）</label>
+        </div>
+      </fieldset>
+      <fieldset><legend>AI の強さ</legend><div class="seg" id="levels"></div></fieldset>
+      <p id="level-note"></p>
+      <button type="button" id="start">この設定で始める</button>
+    </section>
+
+    <section aria-label="棋譜">
+      <div class="head"><h2>棋譜</h2><button type="button" class="link" id="copy">コピー</button></div>
+      <p id="kifu">まだ手がありません</p>
+    </section>
+  </aside>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+<script>
+/* 全画面とダウンロード（画面には何も出さない）。スマホで、最初に画面を押したときと、始めるボタンを押したときに全画面にする。
+   LINE などのアプリの中で開いた画面では、表示が乱れることがあるので使わない。iPhone の Safari は対応していないことがある */
+if (!/\bLine\/|FBAN|FBAV|Instagram|Twitter|; wv\)/i.test(navigator.userAgent) && document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) {
+  let first = true;
+  addEventListener('click', e => { if (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches || !first && !e.target.closest?.('#start')) return; first = false; document.documentElement.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); }, true);
+}
+if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('ダウンロードの準備ができませんでした', e));
+</script>
+</body>
+</html>
