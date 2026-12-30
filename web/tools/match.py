@@ -1,6 +1,6 @@
 """Web 版エンジンと Python 版エンジンを対戦させ、強さが変わっていないか確かめる。
 
-  ..\\Othello\\.venv\\Scripts\\python tools\\match.py --games 100 --sims 4000
+  ..\\.venv\\Scripts\\python tools\\match.py --games 100 --sims 4000
 """
 import argparse
 import math
@@ -11,7 +11,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OTHELLO = os.environ.get("OTHELLO_DIR", os.path.join(HERE, "..", "..", "Othello"))
+OTHELLO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, OTHELLO)
 
 _py = _web = _args = None

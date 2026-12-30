@@ -1,15 +1,11 @@
-# othello-web
-
-<img src="images/app/192.png" width="96" alt="リバーシ — AI と対戦 のアイコン">
-
-https://blue18black.github.io/Reversi-Web/
+# リバーシの対戦ページ
 
 ブラウザで遊べるリバーシの対戦アプリです。
 AI は AlphaZero 方式で学習したニューラルネットワークで、遊ぶ人のブラウザの中だけで動きます。サーバー側の計算は不要です。
 
 ## 遊び方
 
-Node.js が必要です。
+Node.js が必要です。コマンドはこの `web/` フォルダで実行します。
 
 ```
 npm start
@@ -23,12 +19,6 @@ npm start
 | 中級 | ニューラルネットワーク + 20回の探索 |
 | 上級 | 同 100回 + 終盤10マスの読み切り |
 | 最強 | 同 8000回 + 終盤18マスの読み切り |
-
-## ダウンロードして遊ぶ
-
-[公開ページ](https://blue18black.github.io/Reversi-Web/)を開き、ブラウザのメニューの「ホーム画面に追加」や「アプリをインストール」で、スマホやパソコンに入れられます。中身はブラウザ版と同じで、全画面で開きます。電波があるときに一度開いておくと、電波がないときも遊べます。
-
-ブラウザのまま遊ぶときも、スマホでは画面を押すと全画面になります（iPhone の Safari は対応していないことがあります。ホーム画面に追加してください）。
 
 ## 構成
 
@@ -53,15 +43,13 @@ npm run build    # assembly/ を変えたら実行
 npm test
 ```
 
-学習済みモデルを差し替えるときは、隣に置いた Othello リポジトリの Python で重みを書き出します（Git Bash の場合）。
+学習済みモデルを差し替えるときは、このリポジトリの Python で重みを書き出します（Git Bash の場合）。
 
 ```
-PYTHONIOENCODING=utf-8 ../Othello/.venv/Scripts/python tools/export.py ../Othello/checkpoints/az6x64/best.pt
+PYTHONIOENCODING=utf-8 ../.venv/Scripts/python tools/export.py ../checkpoints/az6x64/best.pt
 npm test
 ```
 
 ## 公開
 
-https://blue18black.github.io/Reversi-Web/
-
-GitHub Pages が `main` ブランチの一番上（root）を配信します。`main` にプッシュすると反映されます。
+`main` ブランチにプッシュして `web/` が変わると、GitHub Actions がこのフォルダを GitHub Pages に公開します（設定は `.github/workflows/pages.yml`）。

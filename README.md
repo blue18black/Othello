@@ -1,6 +1,18 @@
 # Othello
 
+<img src="web/images/app/192.png" width="96" alt="リバーシ — AI と対戦 のアイコン">
+
+https://blue18black.github.io/Othello/
+
 8x8 オセロの強い AI を機械学習（AlphaZero 方式）で作るプロジェクト。
+
+公開している対戦ページは [web/](web/) にある。
+
+## ダウンロードして遊ぶ
+
+[公開ページ](https://blue18black.github.io/Othello/)を開き、ブラウザのメニューの「ホーム画面に追加」や「アプリをインストール」で、スマホやパソコンに入れられます。中身はブラウザ版と同じで、全画面で開きます。電波があるときに一度開いておくと、電波がないときも遊べます。
+
+ブラウザのまま遊ぶときも、スマホでは画面を押すと全画面になります（iPhone の Safari は対応していないことがあります。ホーム画面に追加してください）。
 
 ## セットアップ（Windows / PowerShell）
 
@@ -13,7 +25,7 @@ pip install -r requirements.txt
 pytest
 ```
 
-## ブラウザで対戦する
+## 手元の PC で対戦する（Python 版）
 
 ```powershell
 .venv\Scripts\python scripts\play.py
@@ -53,6 +65,7 @@ othello/
     trainer.py       学習ループ
     tournament.py    モデルの総当たり戦・重みの平均化
     player.py        学習済みモデルの Player
+web/               公開している対戦ページ（説明は web/README.md）
 local/index.html   ブラウザ対戦画面（この PC 用。play.py で開く）
 scripts/           play.py, train.py, evaluate.py, select_best.py, arena.py, bench_*.py（速度計測）
 tests/             pytest

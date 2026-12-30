@@ -1,5 +1,5 @@
 {
-  "id": "/Reversi-Web/",
+  "id": "/Othello/",
   "name": "リバーシ — AI と対戦",
   "short_name": "リバーシ",
   "description": "自己対局で学習した AI と、3Dの盤で対戦できるリバーシ。強さは5段階。",

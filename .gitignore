@@ -14,4 +14,4 @@ data/
 results/
 
 # 外部エンジン（Edax など）
-tools/
+/tools/

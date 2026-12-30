@@ -1,6 +1,6 @@
-"""学習済みモデルを Web 用の重みファイルに変換する。Othello リポジトリの .venv の Python で実行する。
+"""学習済みモデルを Web 用の重みファイルに変換する。web/ フォルダで、リポジトリの .venv の Python を使って実行する。
 
-  ..\\Othello\\.venv\\Scripts\\python tools\\export.py ..\\Othello\\checkpoints\\az6x64\\best.pt
+  ..\\.venv\\Scripts\\python tools\\export.py ..\\checkpoints\\az6x64\\best.pt
 
 model.bin と、移植の検証用データ test/reference.json を書き出す。
 """
@@ -12,7 +12,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-OTHELLO = os.environ.get("OTHELLO_DIR", os.path.join(ROOT, "..", "Othello"))
+OTHELLO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, OTHELLO)
 
 import torch  # noqa: E402
