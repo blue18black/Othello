@@ -22,7 +22,7 @@ from .endgame import solve
 from .players import AlphaBetaPlayer
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-INDEX_HTML = os.path.join(ROOT, "web", "index.html")
+INDEX_HTML = os.path.join(ROOT, "local", "index.html")
 
 EVAL_SIMS = 200  # 形勢グラフ用の探索回数
 HINT_SIMS = 800  # ヒント用の探索回数

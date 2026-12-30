@@ -53,7 +53,7 @@ othello/
     trainer.py       学習ループ
     tournament.py    モデルの総当たり戦・重みの平均化
     player.py        学習済みモデルの Player
-web/index.html     ブラウザ対戦画面
+local/index.html   ブラウザ対戦画面（この PC 用。play.py で開く）
 scripts/           play.py, train.py, evaluate.py, select_best.py, arena.py, bench_*.py（速度計測）
 tests/             pytest
 ```
